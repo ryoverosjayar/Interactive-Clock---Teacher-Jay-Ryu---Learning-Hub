@@ -1,0 +1,3191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TickTock Master: 2-Player Battle</title>
+    <style>
+        :root {
+            --bg-gradient-1: #0F0A2E;
+            --bg-gradient-2: #24104F;
+            --surface: #1A1042;
+            --surface-soft: #26175E;
+            --text-main: #FFFFFF;
+            --text-muted: #CBD5E1;
+            --border-color: rgba(167, 139, 250, 0.35);
+
+            /* Player 1: Electric Cyan / Royal Sapphire Theme */
+            --p1-primary: #06B6D4;
+            --p1-dark: #0284C7;
+            --p1-light: rgba(6, 182, 212, 0.18);
+            --p1-border: #38BDF8;
+            --p1-accent: #22D3EE;
+
+            /* Player 2: Fiery Coral / Solar Gold-Magenta Theme */
+            --p2-primary: #F97316;
+            --p2-dark: #EA580C;
+            --p2-light: rgba(244, 63, 94, 0.2);
+            --p2-border: #FB923C;
+            --p2-accent: #F43F5E;
+
+            /* Semantic Colors */
+            --accent-gold: #FACC15;
+            --success: #10B981;
+            --success-dark: #047857;
+            --danger: #F43F5E;
+            --danger-dark: #BE123C;
+
+            --shadow-sm: 0 4px 12px rgba(6, 4, 24, 0.35);
+            --shadow-md: 0 10px 28px -4px rgba(6, 4, 24, 0.55);
+            --shadow-lg: 0 22px 45px -8px rgba(6, 4, 24, 0.72);
+            --radius-lg: 22px;
+            --radius-md: 15px;
+            --radius-sm: 10px;
+            --font-main: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background: radial-gradient(circle at top, #1E114B 0%, #0B0724 100%);
+            color: var(--text-main);
+            height: 100vh;
+            max-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ================= INTERACTIVE ANIMATED BACKGROUND ================= */
+        #bg-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ================= TEACHER JAY RYU - LEARNING HUB BRANDING BANNER ================= */
+        .hub-brand-bar {
+            width: 100%;
+            background: linear-gradient(90deg, #1E1052 0%, #4C1D95 25%, #0284C7 50%, #4C1D95 75%, #1E1052 100%);
+            border-bottom: 2px solid #FACC15;
+            box-shadow: 0 4px 18px rgba(250, 204, 21, 0.28);
+            padding: 6px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            position: relative;
+            z-index: 30;
+            flex-shrink: 0;
+        }
+
+        .home-hub-banner {
+            width: 100%;
+            background: linear-gradient(90deg, rgba(14, 116, 144, 0.85) 0%, rgba(109, 40, 217, 0.92) 50%, rgba(190, 24, 93, 0.85) 100%);
+            border: 2px solid #FACC15;
+            border-radius: 16px;
+            padding: 8px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.35);
+        }
+
+        .hub-emblem {
+            font-size: 1.25rem;
+            filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.8));
+        }
+
+        .hub-title-text {
+            font-size: clamp(0.95rem, 1.8vw, 1.32rem);
+            font-weight: 900;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            background: linear-gradient(90deg, #FEF08A 0%, #FACC15 35%, #7DD3FC 70%, #FDE047 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+            text-align: center;
+        }
+
+        /* ================= HOME SCREEN OVERLAY ================= */
+        .home-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-y: auto;
+            transition: opacity 0.35s ease, transform 0.35s ease;
+        }
+
+        .home-screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(1.03);
+        }
+
+        .home-card {
+            background: linear-gradient(145deg, rgba(24, 14, 68, 0.94) 0%, rgba(56, 16, 108, 0.94) 55%, rgba(22, 28, 84, 0.95) 100%);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 3px solid #FACC15;
+            border-radius: 32px;
+            box-shadow: 0 0 40px rgba(236, 72, 153, 0.35), 0 28px 60px -12px rgba(4, 2, 20, 0.78);
+            max-width: 1120px;
+            width: 96vw;
+            min-height: 86vh;
+            padding: 26px 34px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 18px;
+            animation: popIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .home-top-utility {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .theme-switcher {
+            display: inline-flex;
+            background: rgba(15, 10, 46, 0.78);
+            padding: 6px;
+            border-radius: 14px;
+            border: 2px solid rgba(56, 189, 248, 0.45);
+            gap: 6px;
+        }
+
+        .theme-btn {
+            border: none;
+            background: transparent;
+            padding: 8px 14px;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: #E2E8F0;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .theme-btn.active {
+            background: linear-gradient(135deg, #FACC15, #F97316);
+            color: #0F172A;
+            box-shadow: 0 0 14px rgba(250, 204, 21, 0.5);
+        }
+
+        .home-audio-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .home-audio-controls .icon-btn {
+            height: 44px;
+            padding: 0 16px;
+            font-size: 0.94rem;
+            font-weight: 800;
+            border-radius: 12px;
+            border-width: 2px;
+            background: rgba(30, 20, 82, 0.9);
+            border-color: rgba(167, 139, 250, 0.5);
+            color: #FFFFFF;
+        }
+
+        .fullscreen-btn {
+            background: linear-gradient(135deg, #0284C7, #2563EB) !important;
+            border-color: #38BDF8 !important;
+            color: #FFFFFF !important;
+            box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+        }
+
+        .fullscreen-btn:hover {
+            filter: brightness(1.12);
+        }
+
+        .home-hero {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hero-clock-badge {
+            width: 92px;
+            height: 92px;
+            border-radius: 26px;
+            background: linear-gradient(135deg, #06B6D4, #EC4899, #FACC15);
+            padding: 7px;
+            box-shadow: 0 0 28px rgba(250, 204, 21, 0.48);
+            display: grid;
+            place-items: center;
+        }
+
+        .home-title {
+            font-size: clamp(2.05rem, 4.3vw, 3.15rem);
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            background: linear-gradient(90deg, #38BDF8 0%, #FACC15 50%, #FB7185 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.45));
+            line-height: 1.08;
+        }
+
+        .home-subtitle {
+            font-size: clamp(0.98rem, 1.45vw, 1.15rem);
+            font-weight: 700;
+            color: #E0E7FF;
+        }
+
+        .player-setup-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .player-setup-box {
+            padding: 15px 18px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            border: 3px solid transparent;
+        }
+
+        .player-setup-box.p1 {
+            background: linear-gradient(135deg, rgba(6, 78, 128, 0.88), rgba(14, 116, 144, 0.85));
+            border-color: #38BDF8;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
+        }
+
+        .player-setup-box.p2 {
+            background: linear-gradient(135deg, rgba(136, 19, 55, 0.88), rgba(194, 65, 12, 0.85));
+            border-color: #FB923C;
+            box-shadow: 0 0 20px rgba(251, 146, 60, 0.25);
+        }
+
+        .setup-avatar {
+            width: 54px;
+            height: 54px;
+            border-radius: 16px;
+            color: #0F172A;
+            font-weight: 900;
+            font-size: 1.35rem;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .p1 .setup-avatar { background: linear-gradient(135deg, #38BDF8, #22D3EE); }
+        .p2 .setup-avatar { background: linear-gradient(135deg, #FACC15, #FB923C); }
+
+        .setup-input-wrap {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .setup-label {
+            font-size: 0.84rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #FDE047;
+        }
+
+        .player-name-input {
+            width: 100%;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            background: rgba(15, 10, 42, 0.72);
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-family: var(--font-main);
+            font-size: 1.15rem;
+            font-weight: 900;
+            color: #FFFFFF;
+            outline: none;
+            user-select: text;
+            -webkit-user-select: text;
+        }
+
+        .player-name-input:focus {
+            border-color: #FACC15;
+            box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.3);
+        }
+
+        .home-options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            background: rgba(15, 10, 46, 0.72);
+            padding: 18px 22px;
+            border-radius: 22px;
+            border: 2px solid rgba(167, 139, 250, 0.4);
+        }
+
+        .option-row {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .option-row-label {
+            font-size: 0.88rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: #38BDF8;
+        }
+
+        .option-btn-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 10px;
+        }
+
+        .home-opt-btn {
+            border: 2.5px solid rgba(139, 92, 246, 0.5);
+            background: linear-gradient(145deg, #231559, #1A0F44);
+            border-radius: 14px;
+            padding: 12px 14px;
+            font-size: 1.05rem;
+            font-weight: 900;
+            color: #FFFFFF;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .home-opt-btn span.opt-sub {
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #CBD5E1;
+        }
+
+        .home-opt-btn:hover {
+            border-color: #38BDF8;
+            transform: translateY(-2px);
+        }
+
+        .home-opt-btn.active {
+            border-color: #FACC15;
+            background: linear-gradient(135deg, #0284C7 0%, #7C3AED 100%);
+            color: #FFFFFF;
+            box-shadow: 0 0 18px rgba(250, 204, 21, 0.4);
+        }
+
+        .home-opt-btn.active span.opt-sub {
+            color: #FEF08A;
+        }
+
+        .home-cta-row {
+            display: grid;
+            grid-template-columns: 2.2fr 1fr;
+            gap: 16px;
+            margin-top: 4px;
+        }
+
+        .play-battle-btn {
+            border: 3px solid #FEF08A;
+            border-radius: 20px;
+            padding: 18px 28px;
+            background: linear-gradient(135deg, #10B981 0%, #059669 50%, #047857 100%);
+            color: #FFFFFF;
+            font-size: 1.55rem;
+            font-weight: 900;
+            letter-spacing: 0.03em;
+            cursor: pointer;
+            box-shadow: 0 7px 0 #064E3B, 0 0 28px rgba(16, 185, 129, 0.55);
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            animation: pulseGlow 2.2s infinite;
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.015); }
+        }
+
+        .play-battle-btn:hover {
+            filter: brightness(1.08);
+            transform: translateY(-2px);
+        }
+
+        .play-battle-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #064E3B;
+        }
+
+        .how-to-btn {
+            border: 3px solid #F472B6;
+            border-radius: 20px;
+            padding: 18px 20px;
+            background: linear-gradient(135deg, #831843, #9D174D);
+            color: #FFFFFF;
+            font-size: 1.18rem;
+            font-weight: 900;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 5px 0 #500724;
+        }
+
+        .how-to-btn:hover {
+            filter: brightness(1.12);
+            transform: translateY(-2px);
+        }
+
+        /* ================= TOP BAR & QUESTION PROMPT ================= */
+        header {
+            background: linear-gradient(90deg, rgba(20, 12, 62, 0.94) 0%, rgba(45, 16, 92, 0.94) 50%, rgba(20, 12, 62, 0.94) 100%);
+            backdrop-filter: blur(12px);
+            border-bottom: 2px solid rgba(250, 204, 21, 0.45);
+            padding: 8px 18px 10px;
+            box-shadow: var(--shadow-md);
+            z-index: 20;
+            flex-shrink: 0;
+        }
+
+        .header-top {
+            max-width: 1440px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 900;
+            font-size: 1.1rem;
+            color: #FFFFFF;
+        }
+
+        .brand-icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #06B6D4, #F97316);
+            color: white;
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            font-size: 1.05rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+        }
+
+        .brand-tag {
+            font-size: 0.72rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: linear-gradient(135deg, #FACC15, #F97316);
+            color: #0F172A;
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+
+        .controls-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .pill-group {
+            display: inline-flex;
+            background: rgba(15, 10, 42, 0.85);
+            padding: 3px;
+            border-radius: 10px;
+            border: 1.5px solid rgba(139, 92, 246, 0.45);
+        }
+
+        .pill-btn {
+            border: none;
+            background: transparent;
+            padding: 4px 10px;
+            border-radius: 7px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            color: #CBD5E1;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .pill-btn:hover {
+            color: #FFFFFF;
+        }
+
+        .pill-btn.active {
+            background: linear-gradient(135deg, #06B6D4, #3B82F6);
+            color: #FFFFFF;
+            box-shadow: 0 0 10px rgba(6, 182, 212, 0.45);
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .round-pill {
+            background: linear-gradient(135deg, #EC4899, #8B5CF6);
+            color: #FFFFFF;
+            padding: 5px 12px;
+            border-radius: 9px;
+            font-size: 0.82rem;
+            font-weight: 900;
+            letter-spacing: 0.03em;
+            border: 1.5px solid rgba(255, 255, 255, 0.35);
+        }
+
+        .icon-btn {
+            height: 32px;
+            padding: 0 10px;
+            border-radius: 9px;
+            border: 1.5px solid rgba(167, 139, 250, 0.45);
+            background: rgba(34, 20, 88, 0.9);
+            color: #FFFFFF;
+            font-size: 0.85rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            transition: all 0.15s ease;
+        }
+
+        .icon-btn:hover {
+            background: rgba(67, 40, 150, 0.95);
+            border-color: #FACC15;
+        }
+
+        /* Vibrant Eye-Catchy Question Prompt Card */
+        .question-banner {
+            max-width: 1440px;
+            margin: 8px auto 0;
+            background: linear-gradient(90deg, #1D4ED8 0%, #7C3AED 45%, #DB2777 80%, #EA580C 100%);
+            color: #FFFFFF;
+            padding: 10px 20px;
+            border-radius: var(--radius-md);
+            border: 2px solid #FACC15;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            box-shadow: 0 0 24px rgba(219, 39, 119, 0.4), var(--shadow-md);
+            position: relative;
+        }
+
+        .question-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .question-badge {
+            background: #FACC15;
+            color: #0F172A;
+            font-size: 0.74rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 4px 11px;
+            border-radius: 999px;
+            white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .question-center {
+            flex: 1;
+            text-align: center;
+            font-size: clamp(1.15rem, 2.3vw, 1.72rem);
+            font-weight: 900;
+            letter-spacing: -0.01em;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+        }
+
+        .question-highlight {
+            color: #0F172A;
+            font-family: var(--font-mono);
+            background: linear-gradient(135deg, #FEF08A, #FACC15);
+            padding: 2px 12px;
+            border-radius: 9px;
+            margin: 0 5px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+            text-shadow: none;
+        }
+
+        .question-subtext {
+            font-size: 0.94rem;
+            font-weight: 800;
+            color: #FEF08A;
+            margin-left: 6px;
+        }
+
+        .timer-bonus-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(15, 10, 42, 0.78);
+            border: 1.5px solid #38BDF8;
+            padding: 5px 12px;
+            border-radius: 10px;
+            font-family: var(--font-mono);
+            font-size: 0.88rem;
+            font-weight: 900;
+            color: #38BDF8;
+            white-space: nowrap;
+        }
+
+        /* ================= 2-PLAYER SPLIT-SCREEN ARENA ================= */
+        main.arena {
+            flex: 1;
+            max-width: 1680px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 10px 16px 12px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            min-height: 0;
+            position: relative;
+            z-index: 10;
+        }
+
+        .player-station {
+            border-radius: var(--radius-lg);
+            border: 3px solid var(--border-color);
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 10px 16px 12px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+            min-height: 0;
+            backdrop-filter: blur(12px);
+        }
+
+        .player-station.p1 {
+            border-color: #38BDF8;
+            background: linear-gradient(160deg, rgba(7, 45, 98, 0.92) 0%, rgba(12, 92, 134, 0.88) 55%, rgba(17, 36, 92, 0.94) 100%);
+            box-shadow: 0 0 28px rgba(56, 189, 248, 0.24), var(--shadow-lg);
+        }
+
+        .player-station.p2 {
+            border-color: #FB923C;
+            background: linear-gradient(160deg, rgba(108, 18, 62, 0.92) 0%, rgba(180, 56, 24, 0.88) 55%, rgba(88, 18, 68, 0.94) 100%);
+            box-shadow: 0 0 28px rgba(251, 146, 60, 0.24), var(--shadow-lg);
+        }
+
+        /* Round Winner / Penalty Animations */
+        .player-station.round-win {
+            border-color: #34D399;
+            box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.45), 0 0 35px rgba(52, 211, 153, 0.6);
+        }
+
+        .player-station.penalty-shake {
+            border-color: #FB7185;
+            animation: shake 0.42s ease-in-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+
+        /* Penalty Freeze Overlay */
+        .penalty-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(225, 29, 72, 0.28);
+            backdrop-filter: blur(3px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 15;
+            pointer-events: all;
+        }
+
+        .penalty-overlay.active {
+            display: flex;
+        }
+
+        .penalty-card {
+            background: linear-gradient(135deg, #F43F5E, #BE123C);
+            color: white;
+            border: 2px solid #FDE047;
+            padding: 14px 24px;
+            border-radius: var(--radius-md);
+            font-weight: 900;
+            font-size: 1.2rem;
+            box-shadow: var(--shadow-lg);
+            text-align: center;
+        }
+
+        /* Player Header Bar */
+        .player-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.16);
+        }
+
+        .player-identity {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .player-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            color: #0F172A;
+            font-weight: 900;
+            font-size: 0.95rem;
+            display: grid;
+            place-items: center;
+        }
+
+        .p1 .player-avatar { background: linear-gradient(135deg, #38BDF8, #22D3EE); }
+        .p2 .player-avatar { background: linear-gradient(135deg, #FACC15, #FB923C); }
+
+        .player-name {
+            font-weight: 900;
+            font-size: 1.08rem;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+        }
+
+        .p1 .player-name { color: #7DD3FC; }
+        .p2 .player-name { color: #FDE047; }
+
+        .player-metrics {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .metric-pill {
+            background: rgba(15, 10, 42, 0.78);
+            border: 1.5px solid rgba(255, 255, 255, 0.25);
+            color: #FFFFFF;
+            padding: 4px 10px;
+            border-radius: 9px;
+            font-weight: 900;
+            font-size: 0.86rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .status-pill {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            background: rgba(15, 23, 42, 0.75);
+            color: #E2E8F0;
+        }
+
+        .status-pill.ready { background: #0284C7; color: #FFFFFF; border: 1px solid #7DD3FC; }
+        .p2 .status-pill.ready { background: #EA580C; color: #FFFFFF; border: 1px solid #FDBA74; }
+        .status-pill.locked { background: #FACC15; color: #0F172A; }
+        .status-pill.win { background: #10B981; color: #FFFFFF; }
+        .status-pill.wrong { background: #F43F5E; color: #FFFFFF; }
+
+        /* ================= ANALOG CLOCK CONTAINER ================= */
+        .clock-stage {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 0;
+            width: 100%;
+            position: relative;
+            padding: 4px 0;
+        }
+
+        .clock-wrapper {
+            width: min(100%, 44vh, 38vw, 440px);
+            height: min(100%, 44vh, 38vw, 440px);
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        svg.analog-clock {
+            width: 100%;
+            height: 100%;
+            overflow: visible;
+            filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.45));
+            touch-action: none;
+        }
+
+        .clock-hand-group {
+            cursor: grab;
+        }
+
+        .clock-hand-group.dragging {
+            cursor: grabbing;
+        }
+
+        .clock-readonly .clock-hand-group {
+            cursor: default;
+            pointer-events: none;
+        }
+
+        /* ================= PLAYER CONTROLS AREA ================= */
+        .player-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+        }
+
+        /* Set Mode Controls */
+        .set-controls-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .adjust-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .adj-btn {
+            background: rgba(15, 12, 48, 0.85);
+            border: 2px solid rgba(255, 255, 255, 0.25);
+            border-radius: var(--radius-sm);
+            padding: 7px 4px;
+            font-weight: 900;
+            font-size: 0.82rem;
+            color: #FFFFFF;
+            cursor: pointer;
+            transition: all 0.12s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1.15;
+        }
+
+        .p1 .adj-btn:hover:not(:disabled) {
+            background: #0284C7;
+            border-color: #7DD3FC;
+            transform: translateY(-1px);
+        }
+
+        .p2 .adj-btn:hover:not(:disabled) {
+            background: #EA580C;
+            border-color: #FDBA74;
+            transform: translateY(-1px);
+        }
+
+        .adj-btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .adj-btn:disabled {
+            opacity: 0.45;
+            cursor: default;
+        }
+
+        .key-hint {
+            font-size: 0.66rem;
+            font-weight: 800;
+            color: #FDE047;
+            font-family: var(--font-mono);
+            margin-top: 2px;
+        }
+
+        .lock-in-btn {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid rgba(255, 255, 255, 0.4);
+            border-radius: var(--radius-md);
+            font-size: 1.08rem;
+            font-weight: 900;
+            color: #FFFFFF;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.15s ease;
+        }
+
+        .p1 .lock-in-btn {
+            background: linear-gradient(135deg, #06B6D4 0%, #2563EB 100%);
+            box-shadow: 0 4px 0 #1E3A8A, 0 0 18px rgba(6, 182, 212, 0.45);
+        }
+        .p1 .lock-in-btn:hover:not(:disabled) {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+
+        .p2 .lock-in-btn {
+            background: linear-gradient(135deg, #F59E0B 0%, #EF4444 100%);
+            box-shadow: 0 4px 0 #991B1B, 0 0 18px rgba(249, 115, 22, 0.45);
+        }
+        .p2 .lock-in-btn:hover:not(:disabled) {
+            filter: brightness(1.1);
+            transform: translateY(-1px);
+        }
+
+        .lock-in-btn:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: none;
+        }
+
+        .lock-in-btn:disabled {
+            opacity: 0.55;
+            cursor: default;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Read Mode Multiple Choice Grid */
+        .read-choices-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .choice-btn {
+            background: linear-gradient(145deg, rgba(18, 14, 58, 0.92), rgba(34, 20, 88, 0.92));
+            border: 2.5px solid rgba(255, 255, 255, 0.28);
+            border-radius: var(--radius-md);
+            padding: 11px 8px;
+            font-family: var(--font-mono);
+            font-size: 1.32rem;
+            font-weight: 900;
+            color: #FFFFFF;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            position: relative;
+        }
+
+        .p1 .choice-btn:hover:not(:disabled) {
+            border-color: #38BDF8;
+            background: linear-gradient(135deg, #0284C7, #1D4ED8);
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.45);
+        }
+
+        .p2 .choice-btn:hover:not(:disabled) {
+            border-color: #FACC15;
+            background: linear-gradient(135deg, #EA580C, #BE123C);
+            box-shadow: 0 0 15px rgba(251, 146, 60, 0.45);
+        }
+
+        .choice-key-badge {
+            font-size: 0.72rem;
+            font-weight: 900;
+            padding: 2px 7px;
+            border-radius: 6px;
+            background: rgba(250, 204, 21, 0.2);
+            color: #FDE047;
+            border: 1px solid rgba(250, 204, 21, 0.4);
+        }
+
+        .choice-btn.correct {
+            background: linear-gradient(135deg, #10B981, #059669) !important;
+            border-color: #A7F3D0 !important;
+            color: white !important;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.6);
+        }
+
+        .choice-btn.wrong {
+            background: linear-gradient(135deg, #F43F5E, #BE123C) !important;
+            border-color: #FECDD3 !important;
+            color: white !important;
+        }
+
+        .choice-btn:disabled {
+            cursor: default;
+        }
+
+        /* ================= ROUND RESULT BANNER & MODAL ================= */
+        .round-toast {
+            position: fixed;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%) translateY(120px);
+            background: linear-gradient(135deg, #1E1B4B, #4C1D95);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 999px;
+            font-weight: 900;
+            font-size: 1rem;
+            box-shadow: 0 0 25px rgba(139, 92, 246, 0.55), var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            z-index: 50;
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            border: 2px solid #FACC15;
+        }
+
+        .round-toast.visible {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast-next-btn {
+            background: linear-gradient(135deg, #FACC15, #F97316);
+            color: #0F172A;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-weight: 900;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        /* Winner Modal & How-to Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(8, 5, 28, 0.78);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 90;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .winner-modal {
+            background: linear-gradient(145deg, #1E1052 0%, #3B1278 55%, #17205E 100%);
+            color: #FFFFFF;
+            border-radius: var(--radius-lg);
+            max-width: 540px;
+            width: 100%;
+            padding: 32px 28px;
+            text-align: center;
+            box-shadow: 0 0 40px rgba(250, 204, 21, 0.35), var(--shadow-lg);
+            border: 3px solid #FACC15;
+            animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.85); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .trophy-icon {
+            font-size: 3.6rem;
+            margin-bottom: 8px;
+        }
+
+        .winner-title {
+            font-size: 2rem;
+            font-weight: 900;
+            margin-bottom: 6px;
+        }
+
+        .winner-subtitle {
+            color: #E0E7FF;
+            font-weight: 700;
+            margin-bottom: 22px;
+        }
+
+        .final-scoreboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .final-card {
+            padding: 16px;
+            border-radius: var(--radius-md);
+            border: 2.5px solid var(--border-color);
+        }
+
+        .final-card.p1 {
+            background: linear-gradient(145deg, rgba(6, 78, 128, 0.85), rgba(14, 116, 144, 0.85));
+            border-color: #38BDF8;
+        }
+        .final-card.p2 {
+            background: linear-gradient(145deg, rgba(136, 19, 55, 0.85), rgba(194, 65, 12, 0.85));
+            border-color: #FB923C;
+        }
+
+        .final-card-name {
+            font-weight: 900;
+            font-size: 1rem;
+            margin-bottom: 4px;
+        }
+
+        .final-card-score {
+            font-family: var(--font-mono);
+            font-size: 2.1rem;
+            font-weight: 900;
+            color: #FFFFFF;
+        }
+
+        .final-card-stats {
+            font-size: 0.82rem;
+            font-weight: 800;
+            color: #FEF08A;
+            margin-top: 4px;
+        }
+
+        .rematch-btn {
+            width: 100%;
+            padding: 15px 24px;
+            border: 2px solid #FEF08A;
+            border-radius: var(--radius-md);
+            background: linear-gradient(135deg, #06B6D4, #EC4899);
+            color: white;
+            font-size: 1.15rem;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 5px 18px rgba(236, 72, 153, 0.45);
+            transition: transform 0.15s ease;
+        }
+
+        .rematch-btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.08);
+        }
+
+        .modal-btn-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 10px;
+        }
+
+        .modal-home-btn {
+            padding: 15px 16px;
+            border: 2px solid #38BDF8;
+            border-radius: var(--radius-md);
+            background: rgba(15, 23, 42, 0.85);
+            color: #FFFFFF;
+            font-size: 1rem;
+            font-weight: 900;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .modal-home-btn:hover {
+            background: #0284C7;
+        }
+
+        /* How to Play Guide Grid */
+        .guide-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            text-align: left;
+            margin: 16px 0 20px;
+        }
+
+        .guide-card {
+            padding: 12px 14px;
+            border-radius: 14px;
+            font-size: 0.85rem;
+            line-height: 1.45;
+            color: #FFFFFF;
+        }
+
+        .guide-card.p1 {
+            background: rgba(6, 78, 128, 0.8);
+            border: 2px solid #38BDF8;
+        }
+        .guide-card.p2 {
+            background: rgba(136, 19, 55, 0.8);
+            border: 2px solid #FB923C;
+        }
+
+        .guide-card h4 {
+            font-weight: 900;
+            margin-bottom: 6px;
+            font-size: 0.95rem;
+        }
+
+        .guide-tips {
+            background: linear-gradient(135deg, rgba(250, 204, 21, 0.22), rgba(249, 115, 22, 0.22));
+            border: 2px solid #FACC15;
+            border-radius: 12px;
+            padding: 10px 14px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #FEF08A;
+            margin-bottom: 18px;
+            text-align: left;
+        }
+
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        /* ================= RESPONSIVE ADJUSTMENTS ================= */
+        @media (max-width: 820px) {
+            body {
+                height: auto;
+                max-height: none;
+                overflow-y: auto;
+            }
+            main.arena {
+                grid-template-columns: 1fr;
+            }
+            .clock-wrapper {
+                width: min(82vw, 340px);
+                height: min(82vw, 340px);
+            }
+            .key-hint, .choice-key-badge {
+                display: none;
+            }
+            .home-card {
+                min-height: auto;
+                padding: 20px 18px;
+            }
+            .player-setup-grid, .home-cta-row, .guide-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- INTERACTIVE CLOCKWORK BACKGROUND CANVAS -->
+    <canvas id="bg-canvas"></canvas>
+
+    <!-- CONFETTI OVERLAY CANVAS -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- ================= HOME SCREEN OVERLAY ================= -->
+    <section class="home-screen" id="home-screen" aria-label="Home Screen">
+        <div class="home-card">
+            <!-- Top Educator Branding Banner on Home Screen -->
+            <div class="home-hub-banner">
+                <span class="hub-emblem">🎓</span>
+                <span class="hub-title-text">Teacher Jay Ryu - Learning Hub</span>
+                <span class="hub-emblem">⭐</span>
+            </div>
+
+            <!-- Top Utility: Background Theme, Fullscreen & Audio Controls -->
+            <div class="home-top-utility">
+                <div class="theme-switcher" role="group" aria-label="Background Theme">
+                    <button class="theme-btn active" data-theme="daylight">☀️ Daylight Sky</button>
+                    <button class="theme-btn" data-theme="starlight">🌙 Starlight Tower</button>
+                    <button class="theme-btn" data-theme="sunset">🌅 Sunset Workshop</button>
+                </div>
+
+                <div class="home-audio-controls">
+                    <button class="icon-btn fullscreen-btn" title="Toggle Fullscreen Mode">⛶ Fullscreen</button>
+                    <button class="icon-btn music-toggle-btn" title="Toggle Background Music">🎵 Music: ON</button>
+                    <button class="icon-btn sfx-toggle-btn" title="Toggle Sound Effects">🔊 SFX: ON</button>
+                </div>
+            </div>
+
+            <!-- Hero Clock Emblem & Title -->
+            <div class="home-hero">
+                <div class="hero-clock-badge">
+                    <svg viewBox="0 0 100 100" width="76" height="76">
+                        <defs>
+                            <radialGradient id="heroClockGrad" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#FEF9C3"/>
+                                <stop offset="65%" stop-color="#FDE047"/>
+                                <stop offset="100%" stop-color="#38BDF8"/>
+                            </radialGradient>
+                        </defs>
+                        <circle cx="50" cy="50" r="45" fill="url(#heroClockGrad)" stroke="#0F172A" stroke-width="3.5"/>
+                        <circle cx="50" cy="50" r="37" fill="none" stroke="#1E1B4B" stroke-width="2" stroke-dasharray="3 3"/>
+                        <line id="hero-hour" x1="50" y1="50" x2="50" y2="25" stroke="#1E1B4B" stroke-width="6.5" stroke-linecap="round"/>
+                        <line id="hero-min" x1="50" y1="50" x2="50" y2="15" stroke="#E11D48" stroke-width="4.5" stroke-linecap="round"/>
+                        <circle cx="50" cy="50" r="5.5" fill="#0F172A"/>
+                        <circle cx="50" cy="50" r="2.5" fill="#FACC15"/>
+                    </svg>
+                </div>
+                <h1 class="home-title">TICKTOCK MASTER: 2-PLAYER BATTLE</h1>
+                <p class="home-subtitle">Tap anywhere on the sky to spin the gears • Race head-to-head to master the clock!</p>
+            </div>
+
+            <!-- Player 1 & Player 2 Name Setup -->
+            <div class="player-setup-grid">
+                <div class="player-setup-box p1">
+                    <div class="setup-avatar">P1</div>
+                    <div class="setup-input-wrap">
+                        <label class="setup-label" for="p1-name-input">Player 1 (Blue Team)</label>
+                        <input class="player-name-input" id="p1-name-input" type="text" maxlength="14" value="Player 1" placeholder="Enter P1 Name">
+                    </div>
+                </div>
+                <div class="player-setup-box p2">
+                    <div class="setup-avatar">P2</div>
+                    <div class="setup-input-wrap">
+                        <label class="setup-label" for="p2-name-input">Player 2 (Coral Team)</label>
+                        <input class="player-name-input" id="p2-name-input" type="text" maxlength="14" value="Player 2" placeholder="Enter P2 Name">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Match Configuration Buttons -->
+            <div class="home-options-grid">
+                <div class="option-row">
+                    <span class="option-row-label">1. Choose Game Mode</span>
+                    <div class="option-btn-group">
+                        <button class="home-opt-btn active" data-home-mode="set">
+                            <span>🕒 Set the Clock</span>
+                            <span class="opt-sub">Drag or step hands to target</span>
+                        </button>
+                        <button class="home-opt-btn" data-home-mode="read">
+                            <span>👀 Read the Clock</span>
+                            <span class="opt-sub">Pick the matching digital time</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="option-row">
+                    <span class="option-row-label">2. Choose Difficulty</span>
+                    <div class="option-btn-group">
+                        <button class="home-opt-btn active" data-home-diff="easy">
+                            <span>🌱 Easy</span>
+                            <span class="opt-sub">Hours & Half-Hours</span>
+                        </button>
+                        <button class="home-opt-btn" data-home-diff="medium">
+                            <span>⚡ Medium</span>
+                            <span class="opt-sub">Quarter-Hours (15m)</span>
+                        </button>
+                        <button class="home-opt-btn" data-home-diff="hard">
+                            <span>🔥 Hard</span>
+                            <span class="opt-sub">5-Minute Intervals</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="option-row">
+                    <span class="option-row-label">3. Match Length</span>
+                    <div class="option-btn-group">
+                        <button class="home-opt-btn active" data-home-rounds="5">
+                            <span>5 Rounds</span>
+                            <span class="opt-sub">Quick Sprint</span>
+                        </button>
+                        <button class="home-opt-btn" data-home-rounds="7">
+                            <span>7 Rounds</span>
+                            <span class="opt-sub">Classic Battle</span>
+                        </button>
+                        <button class="home-opt-btn" data-home-rounds="10">
+                            <span>10 Rounds</span>
+                            <span class="opt-sub">Championship</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Primary CTA Buttons -->
+            <div class="home-cta-row">
+                <button class="play-battle-btn" id="start-battle-btn">
+                    <span>🚀 PLAY BATTLE</span>
+                </button>
+                <button class="how-to-btn" id="open-howto-btn">
+                    <span>❓ How to Play</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- TOP EDUCATOR BRANDING BAR (ACTIVE GAMEPLAY) -->
+    <div class="hub-brand-bar" role="banner" aria-label="Teacher Jay Ryu - Learning Hub">
+        <span class="hub-emblem">🎓</span>
+        <span class="hub-title-text">Teacher Jay Ryu - Learning Hub</span>
+        <span class="hub-emblem">⭐</span>
+    </div>
+
+    <!-- TOP HEADER & QUESTION PROMPT -->
+    <header>
+        <div class="header-top">
+            <div class="brand">
+                <button class="icon-btn" id="home-btn" title="Back to Home Screen" style="background: linear-gradient(135deg, #4F46E5, #7C3AED); border-color: #A78BFA; color: #FFFFFF;">🏠 Home</button>
+                <div class="brand-icon">🕒</div>
+                <span>TickTock Master</span>
+                <span class="brand-tag">2P Battle</span>
+            </div>
+
+            <div class="controls-bar">
+                <!-- Game Mode -->
+                <div class="pill-group" role="group" aria-label="Game Mode">
+                    <button class="pill-btn active" data-mode="set">Set the Clock</button>
+                    <button class="pill-btn" data-mode="read">Read the Clock</button>
+                </div>
+
+                <!-- Difficulty -->
+                <div class="pill-group" role="group" aria-label="Difficulty">
+                    <button class="pill-btn active" data-diff="easy">Easy</button>
+                    <button class="pill-btn" data-diff="medium">Medium</button>
+                    <button class="pill-btn" data-diff="hard">Hard</button>
+                </div>
+
+                <!-- Best of Rounds -->
+                <div class="pill-group" role="group" aria-label="Rounds">
+                    <button class="pill-btn active" data-rounds="5">5 Rounds</button>
+                    <button class="pill-btn" data-rounds="7">7 Rounds</button>
+                    <button class="pill-btn" data-rounds="10">10 Rounds</button>
+                </div>
+            </div>
+
+            <div class="header-actions">
+                <div class="round-pill" id="round-counter">Round 1 / 5</div>
+                <button class="icon-btn fullscreen-btn" title="Toggle Fullscreen Mode">⛶ Fullscreen</button>
+                <button class="icon-btn music-toggle-btn" title="Toggle Background Music">🎵</button>
+                <button class="icon-btn sfx-toggle-btn" title="Toggle Sound Effects">🔊</button>
+                <button class="icon-btn" id="reset-match-btn" title="Restart Match">↻</button>
+            </div>
+        </div>
+
+        <!-- Center-Top Question Banner -->
+        <div class="question-banner">
+            <div class="question-left">
+                <span class="question-badge" id="question-badge">Set Time</span>
+            </div>
+            <div class="question-center" id="question-text">
+                Set the clock to <span class="question-highlight">3:30</span>
+            </div>
+            <div class="timer-bonus-box" title="Speed Bonus">
+                <span>⚡</span>
+                <span id="speed-bonus-val">+50</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 2-PLAYER SPLIT-SCREEN ARENA -->
+    <main class="arena">
+        <!-- ================= PLAYER 1 STATION (LEFT - BLUE/INDIGO) ================= -->
+        <section class="player-station p1" id="p1-station">
+            <div class="penalty-overlay" id="p1-penalty">
+                <div class="penalty-card">❌ Wrong Time! Wait 1.5s...</div>
+            </div>
+
+            <div class="player-header">
+                <div class="player-identity">
+                    <div class="player-avatar">P1</div>
+                    <div class="player-name" id="p1-display-name">Player 1</div>
+                </div>
+                <div class="player-metrics">
+                    <div class="metric-pill" title="Score">⭐ <span id="p1-score">0</span></div>
+                    <div class="metric-pill" title="Streak">🔥 <span id="p1-streak">0</span></div>
+                    <div class="status-pill ready" id="p1-status">Ready</div>
+                </div>
+            </div>
+
+            <div class="clock-stage">
+                <div class="clock-wrapper" id="p1-clock-wrap">
+                    <svg class="analog-clock" id="p1-clock" viewBox="0 0 400 400" aria-label="Player 1 Clock">
+                        <defs>
+                            <radialGradient id="p1FaceGrad" cx="50%" cy="45%" r="55%">
+                                <stop offset="0%" stop-color="#E0F7FF"/>
+                                <stop offset="55%" stop-color="#7DD3FC"/>
+                                <stop offset="88%" stop-color="#38BDF8"/>
+                                <stop offset="100%" stop-color="#0284C7"/>
+                            </radialGradient>
+                        </defs>
+                        <!-- Glowing Neon Cyan Outer Bezel & Luminous Sky-Turquoise Dial -->
+                        <circle cx="200" cy="200" r="196" fill="#06B6D4"/>
+                        <circle cx="200" cy="200" r="190" fill="#0F172A"/>
+                        <circle cx="200" cy="200" r="181" fill="url(#p1FaceGrad)" stroke="#FACC15" stroke-width="4"/>
+                        <circle cx="200" cy="200" r="116" fill="none" stroke="#0369A1" stroke-width="2.5" stroke-dasharray="6 5"/>
+
+                        <g class="clock-ticks"></g>
+                        <g class="clock-numbers"></g>
+
+                        <!-- Ghost Answer Hands -->
+                        <g id="p1-ghost" style="display: none; opacity: 0.55; pointer-events: none;">
+                            <line id="p1-ghost-h" x1="200" y1="200" x2="200" y2="104" stroke="#10B981" stroke-width="14" stroke-linecap="round"/>
+                            <line id="p1-ghost-m" x1="200" y1="200" x2="200" y2="52" stroke="#10B981" stroke-width="9" stroke-linecap="round"/>
+                        </g>
+
+                        <!-- Hour Hand with Big Grab Knob -->
+                        <g id="p1-hour-hand" class="clock-hand-group">
+                            <line x1="200" y1="220" x2="200" y2="88" stroke="transparent" stroke-width="42" stroke-linecap="round"/>
+                            <line x1="200" y1="220" x2="200" y2="102" stroke="#091534" stroke-width="16" stroke-linecap="round"/>
+                            <line x1="200" y1="216" x2="200" y2="104" stroke="#1E1B4B" stroke-width="11" stroke-linecap="round"/>
+                            <circle cx="200" cy="105" r="10.5" fill="#FACC15" stroke="#091534" stroke-width="3.5"/>
+                        </g>
+
+                        <!-- Minute Hand with Big Grab Knob -->
+                        <g id="p1-min-hand" class="clock-hand-group">
+                            <line x1="200" y1="224" x2="200" y2="38" stroke="transparent" stroke-width="38" stroke-linecap="round"/>
+                            <line x1="200" y1="224" x2="200" y2="50" stroke="#091534" stroke-width="12" stroke-linecap="round"/>
+                            <line x1="200" y1="222" x2="200" y2="52" stroke="#E11D48" stroke-width="8" stroke-linecap="round"/>
+                            <circle cx="200" cy="54" r="10" fill="#E11D48" stroke="#FEF08A" stroke-width="3"/>
+                        </g>
+
+                        <!-- Center Cap -->
+                        <circle cx="200" cy="200" r="15" fill="#091534"/>
+                        <circle cx="200" cy="200" r="7" fill="#FACC15"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="player-controls">
+                <!-- Set Mode Controls -->
+                <div class="set-controls-wrap" id="p1-set-controls">
+                    <div class="adjust-row">
+                        <button class="adj-btn" data-player="1" data-type="hour" data-dir="-1">
+                            <span>-1 Hr</span>
+                            <span class="key-hint">[A]</span>
+                        </button>
+                        <button class="adj-btn" data-player="1" data-type="hour" data-dir="1">
+                            <span>+1 Hr</span>
+                            <span class="key-hint">[D]</span>
+                        </button>
+                        <button class="adj-btn" data-player="1" data-type="min" data-dir="-1">
+                            <span id="p1-min-dec-label">-5 Min</span>
+                            <span class="key-hint">[S]</span>
+                        </button>
+                        <button class="adj-btn" data-player="1" data-type="min" data-dir="1">
+                            <span id="p1-min-inc-label">+5 Min</span>
+                            <span class="key-hint">[W]</span>
+                        </button>
+                    </div>
+                    <button class="lock-in-btn" id="p1-lock-btn">
+                        <span>🔒 LOCK IN!</span>
+                        <span style="font-size: 0.78rem; opacity: 0.85; font-family: var(--font-mono);">[SPACE]</span>
+                    </button>
+                </div>
+
+                <!-- Read Mode Multiple Choice -->
+                <div class="read-choices-grid" id="p1-read-controls" style="display: none;"></div>
+            </div>
+        </section>
+
+        <!-- ================= PLAYER 2 STATION (RIGHT - CORAL/ORANGE) ================= -->
+        <section class="player-station p2" id="p2-station">
+            <div class="penalty-overlay" id="p2-penalty">
+                <div class="penalty-card">❌ Wrong Time! Wait 1.5s...</div>
+            </div>
+
+            <div class="player-header">
+                <div class="player-identity">
+                    <div class="player-avatar">P2</div>
+                    <div class="player-name" id="p2-display-name">Player 2</div>
+                </div>
+                <div class="player-metrics">
+                    <div class="metric-pill" title="Score">⭐ <span id="p2-score">0</span></div>
+                    <div class="metric-pill" title="Streak">🔥 <span id="p2-streak">0</span></div>
+                    <div class="status-pill ready" id="p2-status">Ready</div>
+                </div>
+            </div>
+
+            <div class="clock-stage">
+                <div class="clock-wrapper" id="p2-clock-wrap">
+                    <svg class="analog-clock" id="p2-clock" viewBox="0 0 400 400" aria-label="Player 2 Clock">
+                        <defs>
+                            <radialGradient id="p2FaceGrad" cx="50%" cy="45%" r="55%">
+                                <stop offset="0%" stop-color="#FEF9C3"/>
+                                <stop offset="55%" stop-color="#FDE047"/>
+                                <stop offset="88%" stop-color="#FACC15"/>
+                                <stop offset="100%" stop-color="#F59E0B"/>
+                            </radialGradient>
+                        </defs>
+                        <!-- Glowing Neon Coral-Gold Outer Bezel & Dazzling Sunburst Dial -->
+                        <circle cx="200" cy="200" r="196" fill="#FB923C"/>
+                        <circle cx="200" cy="200" r="190" fill="#1E1B4B"/>
+                        <circle cx="200" cy="200" r="181" fill="url(#p2FaceGrad)" stroke="#38BDF8" stroke-width="4"/>
+                        <circle cx="200" cy="200" r="116" fill="none" stroke="#B45309" stroke-width="2.5" stroke-dasharray="6 5"/>
+
+                        <g class="clock-ticks"></g>
+                        <g class="clock-numbers"></g>
+
+                        <!-- Ghost Answer Hands -->
+                        <g id="p2-ghost" style="display: none; opacity: 0.55; pointer-events: none;">
+                            <line id="p2-ghost-h" x1="200" y1="200" x2="200" y2="104" stroke="#10B981" stroke-width="14" stroke-linecap="round"/>
+                            <line id="p2-ghost-m" x1="200" y1="200" x2="200" y2="52" stroke="#10B981" stroke-width="9" stroke-linecap="round"/>
+                        </g>
+
+                        <!-- Hour Hand with Big Grab Knob -->
+                        <g id="p2-hour-hand" class="clock-hand-group">
+                            <line x1="200" y1="220" x2="200" y2="88" stroke="transparent" stroke-width="42" stroke-linecap="round"/>
+                            <line x1="200" y1="220" x2="200" y2="102" stroke="#0F172A" stroke-width="16" stroke-linecap="round"/>
+                            <line x1="200" y1="216" x2="200" y2="104" stroke="#1D4ED8" stroke-width="11" stroke-linecap="round"/>
+                            <circle cx="200" cy="105" r="10.5" fill="#38BDF8" stroke="#0F172A" stroke-width="3.5"/>
+                        </g>
+
+                        <!-- Minute Hand with Big Grab Knob -->
+                        <g id="p2-min-hand" class="clock-hand-group">
+                            <line x1="200" y1="224" x2="200" y2="38" stroke="transparent" stroke-width="38" stroke-linecap="round"/>
+                            <line x1="200" y1="224" x2="200" y2="50" stroke="#0F172A" stroke-width="12" stroke-linecap="round"/>
+                            <line x1="200" y1="222" x2="200" y2="52" stroke="#DB2777" stroke-width="8" stroke-linecap="round"/>
+                            <circle cx="200" cy="54" r="10" fill="#DB2777" stroke="#E0F2FE" stroke-width="3"/>
+                        </g>
+
+                        <!-- Center Cap -->
+                        <circle cx="200" cy="200" r="15" fill="#0F172A"/>
+                        <circle cx="200" cy="200" r="7" fill="#38BDF8"/>
+                    </svg>
+                </div>
+            </div>
+
+            <div class="player-controls">
+                <!-- Set Mode Controls -->
+                <div class="set-controls-wrap" id="p2-set-controls">
+                    <div class="adjust-row">
+                        <button class="adj-btn" data-player="2" data-type="hour" data-dir="-1">
+                            <span>-1 Hr</span>
+                            <span class="key-hint">[←]</span>
+                        </button>
+                        <button class="adj-btn" data-player="2" data-type="hour" data-dir="1">
+                            <span>+1 Hr</span>
+                            <span class="key-hint">[→]</span>
+                        </button>
+                        <button class="adj-btn" data-player="2" data-type="min" data-dir="-1">
+                            <span id="p2-min-dec-label">-5 Min</span>
+                            <span class="key-hint">[↓]</span>
+                        </button>
+                        <button class="adj-btn" data-player="2" data-type="min" data-dir="1">
+                            <span id="p2-min-inc-label">+5 Min</span>
+                            <span class="key-hint">[↑]</span>
+                        </button>
+                    </div>
+                    <button class="lock-in-btn" id="p2-lock-btn">
+                        <span>🔒 LOCK IN!</span>
+                        <span style="font-size: 0.78rem; opacity: 0.85; font-family: var(--font-mono);">[ENTER]</span>
+                    </button>
+                </div>
+
+                <!-- Read Mode Multiple Choice -->
+                <div class="read-choices-grid" id="p2-read-controls" style="display: none;"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ROUND RESULT TOAST -->
+    <div class="round-toast" id="round-toast">
+        <span id="toast-message">Player 1 wins the round!</span>
+        <button class="toast-next-btn" id="toast-next-btn">Next Round ➜</button>
+    </div>
+
+    <!-- MATCH WINNER MODAL -->
+    <div class="modal-backdrop" id="winner-modal">
+        <div class="winner-modal">
+            <div class="trophy-icon" id="modal-trophy">🏆</div>
+            <h2 class="winner-title" id="modal-title">Player 1 Wins!</h2>
+            <p class="winner-subtitle" id="modal-subtitle">What an incredible clock battle!</p>
+
+            <div class="final-scoreboard">
+                <div class="final-card p1">
+                    <div class="final-card-name" id="final-p1-name" style="color: #7DD3FC;">Player 1</div>
+                    <div class="final-card-score" id="final-p1-score">0</div>
+                    <div class="final-card-stats" id="final-p1-stats">0 Rounds Won</div>
+                </div>
+                <div class="final-card p2">
+                    <div class="final-card-name" id="final-p2-name" style="color: #FDE047;">Player 2</div>
+                    <div class="final-card-score" id="final-p2-score">0</div>
+                    <div class="final-card-stats" id="final-p2-stats">0 Rounds Won</div>
+                </div>
+            </div>
+
+            <div class="modal-btn-row">
+                <button class="rematch-btn" id="rematch-btn">🔄 Play Rematch</button>
+                <button class="modal-home-btn" id="modal-home-btn">🏠 Home</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HOW TO PLAY MODAL -->
+    <div class="modal-backdrop" id="howto-modal">
+        <div class="winner-modal" style="border-color: #38BDF8;">
+            <div class="trophy-icon">🎮</div>
+            <h2 class="winner-title" style="font-size: 1.65rem;">How to Play 2P Battle</h2>
+            <p class="winner-subtitle" style="margin-bottom: 10px;">Both players race simultaneously on touchscreens or one keyboard!</p>
+
+            <div class="guide-grid">
+                <div class="guide-card p1">
+                    <h4 style="color: #7DD3FC;">🔵 Player 1 Controls</h4>
+                    <p><strong>Touch/Mouse:</strong> Drag clock hands directly or tap buttons.</p>
+                    <p><strong>Set Mode Keys:</strong> <code>W/S</code> Minutes, <code>A/D</code> Hours, <code>SPACE</code> Lock In!</p>
+                    <p><strong>Read Mode Keys:</strong> Press <code>1</code>, <code>2</code>, <code>3</code>, or <code>4</code>.</p>
+                </div>
+                <div class="guide-card p2">
+                    <h4 style="color: #FDE047;">🟠 Player 2 Controls</h4>
+                    <p><strong>Touch/Mouse:</strong> Drag clock hands directly or tap buttons.</p>
+                    <p><strong>Set Mode Keys:</strong> <code>↑/↓</code> Minutes, <code>←/→</code> Hours, <code>ENTER</code> Lock In!</p>
+                    <p><strong>Read Mode Keys:</strong> Press <code>7</code>, <code>8</code>, <code>9</code>, or <code>0</code>.</p>
+                </div>
+            </div>
+
+            <div class="guide-tips">
+                ⚡ <strong>Scoring & Penalties:</strong> Faster answers earn up to <strong>+50 Speed Bonus</strong>, plus streak bonuses! A wrong answer triggers a <strong>1.5s freeze penalty</strong>.
+            </div>
+
+            <button class="rematch-btn" id="close-howto-btn">Got It! Let's Battle</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * INTERACTIVE CLOCKWORK BACKGROUND ENGINE
+         */
+        class InteractiveClockworkBG {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.theme = 'daylight';
+                this.themes = {
+                    daylight: {
+                        bg1: '#1E1B4B',
+                        bg2: '#0284C7',
+                        gearStroke: 'rgba(56, 189, 248, 0.25)',
+                        gearFill: 'rgba(14, 116, 144, 0.28)',
+                        particle: 'rgba(250, 204, 21, 0.75)',
+                        ripple: 'rgba(56, 189, 248, 0.5)'
+                    },
+                    starlight: {
+                        bg1: '#0F0A2E',
+                        bg2: '#3B0764',
+                        gearStroke: 'rgba(232, 121, 249, 0.26)',
+                        gearFill: 'rgba(88, 28, 135, 0.3)',
+                        particle: 'rgba(253, 224, 71, 0.85)',
+                        ripple: 'rgba(232, 121, 249, 0.5)'
+                    },
+                    sunset: {
+                        bg1: '#4C0519',
+                        bg2: '#C2410C',
+                        gearStroke: 'rgba(253, 186, 116, 0.28)',
+                        gearFill: 'rgba(154, 52, 18, 0.3)',
+                        particle: 'rgba(254, 240, 138, 0.8)',
+                        ripple: 'rgba(251, 146, 60, 0.5)'
+                    }
+                };
+
+                this.gears = [];
+                this.particles = [];
+                this.ripples = [];
+                this.sparks = [];
+                this.pointer = { x: -999, y: -999, active: false };
+
+                this.resize();
+                this.initElements();
+                this.bindEvents();
+                this.loop();
+            }
+
+            setTheme(themeName) {
+                if (this.themes[themeName]) {
+                    this.theme = themeName;
+                }
+            }
+
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+
+            initElements() {
+                this.gears = [];
+                const count = 11;
+                for (let i = 0; i < count; i++) {
+                    this.gears.push({
+                        x: Math.random() * this.canvas.width,
+                        y: Math.random() * this.canvas.height,
+                        radius: 36 + Math.random() * 68,
+                        teeth: 8 + Math.floor(Math.random() * 8),
+                        angle: Math.random() * Math.PI * 2,
+                        baseSpeed: (Math.random() * 0.006 + 0.002) * (i % 2 === 0 ? 1 : -1),
+                        boost: 0,
+                        vx: (Math.random() - 0.5) * 0.25,
+                        vy: (Math.random() - 0.5) * 0.25
+                    });
+                }
+
+                this.particles = [];
+                for (let i = 0; i < 42; i++) {
+                    this.particles.push({
+                        x: Math.random() * this.canvas.width,
+                        y: Math.random() * this.canvas.height,
+                        r: 2 + Math.random() * 4.5,
+                        vy: -0.25 - Math.random() * 0.45,
+                        vx: (Math.random() - 0.5) * 0.3,
+                        twinkle: Math.random() * Math.PI * 2
+                    });
+                }
+            }
+
+            spawnPulse(x, y) {
+                this.ripples.push({ x, y, r: 8, alpha: 0.85 });
+                for (let i = 0; i < 10; i++) {
+                    const a = (Math.PI * 2 * i) / 10 + Math.random() * 0.4;
+                    const spd = 2 + Math.random() * 3.5;
+                    this.sparks.push({
+                        x,
+                        y,
+                        vx: Math.cos(a) * spd,
+                        vy: Math.sin(a) * spd,
+                        alpha: 1,
+                        size: 3 + Math.random() * 3
+                    });
+                }
+                this.gears.forEach(g => {
+                    const dist = Math.hypot(g.x - x, g.y - y);
+                    if (dist < 240) {
+                        g.boost += (1 - dist / 240) * 0.08 * (g.baseSpeed >= 0 ? 1 : -1);
+                    }
+                });
+            }
+
+            bindEvents() {
+                window.addEventListener('resize', () => this.resize());
+                window.addEventListener('pointermove', (e) => {
+                    this.pointer.x = e.clientX;
+                    this.pointer.y = e.clientY;
+                    this.pointer.active = true;
+                });
+                window.addEventListener('pointerdown', (e) => {
+                    this.spawnPulse(e.clientX, e.clientY);
+                });
+            }
+
+            drawGear(g, palette) {
+                const ctx = this.ctx;
+                ctx.save();
+                ctx.translate(g.x, g.y);
+                ctx.rotate(g.angle);
+
+                const outerR = g.radius;
+                const innerR = g.radius * 0.82;
+                const holeR = g.radius * 0.32;
+                const step = (Math.PI * 2) / g.teeth;
+
+                ctx.beginPath();
+                for (let i = 0; i < g.teeth; i++) {
+                    const a0 = i * step;
+                    const a1 = a0 + step * 0.22;
+                    const a2 = a0 + step * 0.52;
+                    const a3 = a0 + step * 0.74;
+
+                    if (i === 0) ctx.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+                    else ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+
+                    ctx.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
+                    ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+                    ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
+                }
+                ctx.closePath();
+
+                ctx.fillStyle = palette.gearFill;
+                ctx.fill();
+                ctx.lineWidth = 2.5;
+                ctx.strokeStyle = palette.gearStroke;
+                ctx.stroke();
+
+                // Inner hub circle
+                ctx.beginPath();
+                ctx.arc(0, 0, holeR, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.restore();
+            }
+
+            loop() {
+                const palette = this.themes[this.theme];
+                const w = this.canvas.width;
+                const h = this.canvas.height;
+                const ctx = this.ctx;
+
+                // Sky / Workshop Gradient
+                const grad = ctx.createLinearGradient(0, 0, w, h);
+                grad.addColorStop(0, palette.bg1);
+                grad.addColorStop(1, palette.bg2);
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, w, h);
+
+                // Floating Luminous Bubbles / Stars
+                this.particles.forEach(p => {
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.twinkle += 0.04;
+                    if (p.y < -10) p.y = h + 10;
+                    if (p.x < -10) p.x = w + 10;
+                    if (p.x > w + 10) p.x = -10;
+
+                    const alphaScale = 0.55 + 0.45 * Math.sin(p.twinkle);
+                    ctx.save();
+                    ctx.globalAlpha = alphaScale;
+                    ctx.fillStyle = palette.particle;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // Rotating Clockwork Gears with Magnetic Pointer Acceleration
+                this.gears.forEach(g => {
+                    g.x += g.vx;
+                    g.y += g.vy;
+                    if (g.x < -g.radius) g.x = w + g.radius;
+                    if (g.x > w + g.radius) g.x = -g.radius;
+                    if (g.y < -g.radius) g.y = h + g.radius;
+                    if (g.y > h + g.radius) g.y = -g.radius;
+
+                    let hoverBoost = 0;
+                    if (this.pointer.active) {
+                        const d = Math.hypot(g.x - this.pointer.x, g.y - this.pointer.y);
+                        if (d < 190) {
+                            hoverBoost = (1 - d / 190) * 0.028 * (g.baseSpeed >= 0 ? 1 : -1);
+                        }
+                    }
+
+                    g.angle += g.baseSpeed + g.boost + hoverBoost;
+                    g.boost *= 0.94;
+                    this.drawGear(g, palette);
+                });
+
+                // Interactive Click Ripples
+                for (let i = this.ripples.length - 1; i >= 0; i--) {
+                    const rp = this.ripples[i];
+                    rp.r += 4.5;
+                    rp.alpha -= 0.022;
+                    if (rp.alpha <= 0) {
+                        this.ripples.splice(i, 1);
+                        continue;
+                    }
+                    ctx.save();
+                    ctx.strokeStyle = palette.ripple;
+                    ctx.globalAlpha = rp.alpha;
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                // Interactive Sparks
+                for (let i = this.sparks.length - 1; i >= 0; i--) {
+                    const sp = this.sparks[i];
+                    sp.x += sp.vx;
+                    sp.y += sp.vy;
+                    sp.vy += 0.08;
+                    sp.alpha -= 0.03;
+                    if (sp.alpha <= 0) {
+                        this.sparks.splice(i, 1);
+                        continue;
+                    }
+                    ctx.save();
+                    ctx.globalAlpha = sp.alpha;
+                    ctx.fillStyle = '#FACC15';
+                    ctx.beginPath();
+                    ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                requestAnimationFrame(() => this.loop());
+            }
+        }
+
+        const bgScene = new InteractiveClockworkBG(document.getElementById('bg-canvas'));
+
+        /**
+         * PROCEDURAL ARCADE BACKGROUND MUSIC ENGINE (WEB AUDIO API)
+         */
+        class ArcadeMusicEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+                this.isPlaying = false;
+                this.stepIndex = 0;
+                this.timerId = null;
+                this.tempoMs = 155; // Upbeat 16th-note groove (~193 BPM eighth-note feel)
+
+                // Bouncy Major Pentatonic / Arcade Melody (Hz, 0 = rest)
+                this.melody = [
+                    523.25, 0, 659.25, 783.99,
+                    659.25, 0, 523.25, 587.33,
+                    659.25, 783.99, 880.00, 783.99,
+                    659.25, 0, 587.33, 0,
+
+                    523.25, 0, 659.25, 783.99,
+                    1046.50, 0, 880.00, 783.99,
+                    659.25, 587.33, 523.25, 587.33,
+                    523.25, 0, 0, 0
+                ];
+
+                // Groovy Bassline (Hz)
+                this.bass = [
+                    130.81, 0, 130.81, 0,
+                    164.81, 0, 196.00, 0,
+                    174.61, 0, 174.61, 0,
+                    196.00, 0, 146.83, 0,
+
+                    130.81, 0, 130.81, 0,
+                    164.81, 0, 196.00, 0,
+                    146.83, 0, 196.00, 0,
+                    130.81, 196.00, 130.81, 0
+                ];
+            }
+
+            ensureContext() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            start() {
+                if (!this.enabled) return;
+                this.ensureContext();
+                if (this.isPlaying) return;
+                this.isPlaying = true;
+                this.scheduleLoop();
+            }
+
+            stop() {
+                this.isPlaying = false;
+                clearTimeout(this.timerId);
+            }
+
+            setIntensity(highEnergy = false) {
+                this.tempoMs = highEnergy ? 132 : 155;
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                if (this.enabled) {
+                    this.start();
+                } else {
+                    this.stop();
+                }
+                return this.enabled;
+            }
+
+            playStep() {
+                if (!this.enabled || !this.isPlaying) return;
+                const now = this.ctx.currentTime;
+                const idx = this.stepIndex % this.melody.length;
+
+                // 1. Marimba/Chiptune Lead Note
+                const mFreq = this.melody[idx];
+                if (mFreq > 0) {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(mFreq, now);
+                    gain.gain.setValueAtTime(0.055, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                }
+
+                // 2. Bouncy Bass Note
+                const bFreq = this.bass[idx];
+                if (bFreq > 0) {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(bFreq, now);
+                    gain.gain.setValueAtTime(0.075, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.19);
+                }
+
+                // 3. Playful Clockwork Hi-Hat Tick on Off-Beats
+                if (idx % 2 === 1) {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(idx % 4 === 3 ? 1320 : 980, now);
+                    gain.gain.setValueAtTime(0.014, now);
+                    gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.03);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.035);
+                }
+
+                this.stepIndex++;
+            }
+
+            scheduleLoop() {
+                if (!this.isPlaying) return;
+                this.playStep();
+                this.timerId = setTimeout(() => this.scheduleLoop(), this.tempoMs);
+            }
+        }
+
+        const bgMusic = new ArcadeMusicEngine();
+
+        /**
+         * WEB AUDIO API SOUND EFFECTS
+         */
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playTick(pitch = 720) {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(pitch, now);
+                osc.frequency.exponentialRampToValueAtTime(200, now + 0.025);
+                gain.gain.setValueAtTime(0.07, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.03);
+            }
+
+            playRoundWin() {
+                if (this.muted) return;
+                this.init();
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, i) => {
+                    const now = this.ctx.currentTime + i * 0.07;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.13, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.32);
+                });
+            }
+
+            playFanfare() {
+                if (this.muted) return;
+                this.init();
+                const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+                const times = [0, 0.1, 0.2, 0.3, 0.45, 0.58];
+                notes.forEach((freq, i) => {
+                    const now = this.ctx.currentTime + times[i];
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.42);
+                });
+            }
+
+            playBuzzer() {
+                if (this.muted) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(165, now);
+                osc.frequency.linearRampToValueAtTime(120, now + 0.28);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.31);
+            }
+        }
+
+        const sfx = new SoundFX();
+
+        /**
+         * CONFETTI CELEBRATION
+         */
+        class ConfettiSystem {
+            constructor(canvas) {
+                this.canvas = canvas;
+                this.ctx = canvas.getContext('2d');
+                this.particles = [];
+                this.running = false;
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+            }
+
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+            }
+
+            burst(originX = window.innerWidth * 0.5) {
+                const colors = ['#3B82F6', '#F97316', '#10B981', '#FACC15', '#6366F1'];
+                for (let i = 0; i < 80; i++) {
+                    this.particles.push({
+                        x: originX + (Math.random() - 0.5) * 180,
+                        y: window.innerHeight * 0.48,
+                        vx: (Math.random() - 0.5) * 14,
+                        vy: (Math.random() - 1) * 14 - 4,
+                        size: Math.random() * 8 + 5,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        rotation: Math.random() * 360,
+                        vRot: (Math.random() - 0.5) * 12,
+                        alpha: 1
+                    });
+                }
+                if (!this.running) {
+                    this.running = true;
+                    this.loop();
+                }
+            }
+
+            loop() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.38;
+                    p.vx *= 0.98;
+                    p.rotation += p.vRot;
+                    p.alpha -= 0.013;
+
+                    if (p.alpha <= 0) {
+                        this.particles.splice(i, 1);
+                        continue;
+                    }
+
+                    this.ctx.save();
+                    this.ctx.globalAlpha = p.alpha;
+                    this.ctx.translate(p.x, p.y);
+                    this.ctx.rotate((p.rotation * Math.PI) / 180);
+                    this.ctx.fillStyle = p.color;
+                    this.ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+                    this.ctx.restore();
+                }
+
+                if (this.particles.length > 0) {
+                    requestAnimationFrame(() => this.loop());
+                } else {
+                    this.running = false;
+                }
+            }
+        }
+
+        const confetti = new ConfettiSystem(document.getElementById('confetti-canvas'));
+
+        /**
+         * GAME STATE
+         */
+        const state = {
+            mode: 'set',          // 'set' | 'read'
+            difficulty: 'easy',   // 'easy' | 'medium' | 'hard'
+            totalRounds: 5,
+            currentRound: 1,
+            roundActive: false,
+            targetMinutes: 210,
+            roundStartTime: 0,
+            speedBonus: 50,
+            timerInterval: null,
+            nextRoundTimeout: null,
+
+            players: {
+                1: {
+                    name: 'Player 1',
+                    minutes: 0,
+                    score: 0,
+                    streak: 0,
+                    roundsWon: 0,
+                    penalized: false,
+                    penaltyTimer: null
+                },
+                2: {
+                    name: 'Player 2',
+                    minutes: 0,
+                    score: 0,
+                    streak: 0,
+                    roundsWon: 0,
+                    penalized: false,
+                    penaltyTimer: null
+                }
+            },
+
+            // Multi-touch & mouse pointer tracking: Map<pointerId, { player: 1|2, hand: 'hour'|'min' }>
+            activePointers: new Map()
+        };
+
+        // Animate Hero Clock on Home Screen
+        setInterval(() => {
+            const now = new Date();
+            const sec = now.getSeconds() + now.getMilliseconds() / 1000;
+            const minAngle = (sec * 6) % 360;
+            const hourAngle = ((sec * 0.5) + 90) % 360;
+            const hEl = document.getElementById('hero-hour');
+            const mEl = document.getElementById('hero-min');
+            if (hEl && mEl) {
+                hEl.setAttribute('transform', `rotate(${hourAngle} 50 50)`);
+                mEl.setAttribute('transform', `rotate(${minAngle} 50 50)`);
+            }
+        }, 50);
+
+        /**
+         * INITIALIZE SVG CLOCK FACES
+         */
+        function buildClockFaces() {
+            document.querySelectorAll('svg.analog-clock').forEach(svg => {
+                const ticksGroup = svg.querySelector('.clock-ticks');
+                const numbersGroup = svg.querySelector('.clock-numbers');
+                const cx = 200, cy = 200;
+
+                for (let i = 0; i < 60; i++) {
+                    const angle = (i * 6) * (Math.PI / 180);
+                    const isHour = i % 5 === 0;
+                    const rOuter = 173;
+                    const rInner = isHour ? 153 : 163;
+
+                    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                    line.setAttribute('x1', cx + rInner * Math.sin(angle));
+                    line.setAttribute('y1', cy - rInner * Math.cos(angle));
+                    line.setAttribute('x2', cx + rOuter * Math.sin(angle));
+                    line.setAttribute('y2', cy - rOuter * Math.cos(angle));
+                    line.setAttribute('stroke', isHour ? '#0F172A' : '#64748B');
+                    line.setAttribute('stroke-width', isHour ? '5.5' : '2.2');
+                    line.setAttribute('stroke-linecap', 'round');
+                    ticksGroup.appendChild(line);
+                }
+
+                for (let num = 1; num <= 12; num++) {
+                    const angle = (num * 30) * (Math.PI / 180);
+                    const rNum = 130;
+                    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    text.setAttribute('x', cx + rNum * Math.sin(angle));
+                    text.setAttribute('y', cy - rNum * Math.cos(angle));
+                    text.setAttribute('text-anchor', 'middle');
+                    text.setAttribute('dominant-baseline', 'central');
+                    text.setAttribute('font-size', '30');
+                    text.setAttribute('font-weight', '900');
+                    text.setAttribute('fill', '#0F172A');
+                    text.textContent = num;
+                    numbersGroup.appendChild(text);
+                }
+            });
+        }
+
+        /**
+         * TIME HELPERS
+         */
+        function normalizeMinutes(m) {
+            return ((Math.round(m) % 720) + 720) % 720;
+        }
+
+        function formatTime(totalMins) {
+            const norm = normalizeMinutes(totalMins);
+            let h = Math.floor(norm / 60);
+            if (h === 0) h = 12;
+            const m = norm % 60;
+            return `${h}:${m.toString().padStart(2, '0')}`;
+        }
+
+        function getVerbalPhrase(totalMins) {
+            const norm = normalizeMinutes(totalMins);
+            let h = Math.floor(norm / 60);
+            if (h === 0) h = 12;
+            const nextH = (h % 12) + 1;
+            const m = norm % 60;
+
+            if (m === 0) return `(${h} o'clock)`;
+            if (m === 15) return `(Quarter past ${h})`;
+            if (m === 30) return `(Half past ${h})`;
+            if (m === 45) return `(Quarter to ${nextH})`;
+            return '';
+        }
+
+        function getMinuteStep() {
+            if (state.difficulty === 'easy') return 30;
+            if (state.difficulty === 'medium') return 15;
+            return 5;
+        }
+
+        /**
+         * RENDER PLAYER CLOCK HANDS
+         */
+        function renderPlayerClock(playerNum) {
+            const norm = normalizeMinutes(state.players[playerNum].minutes);
+            const mins = norm % 60;
+            const hoursFloat = norm / 60;
+
+            const minAngle = mins * 6;
+            const hourAngle = hoursFloat * 30;
+
+            document.getElementById(`p${playerNum}-min-hand`).setAttribute('transform', `rotate(${minAngle} 200 200)`);
+            document.getElementById(`p${playerNum}-hour-hand`).setAttribute('transform', `rotate(${hourAngle} 200 200)`);
+        }
+
+        /**
+         * MULTI-TOUCH & POINTER DRAGGING FOR BOTH CLOCKS SIMULTANEOUSLY
+         */
+        function getAngleFromSvg(svgEl, clientX, clientY) {
+            const rect = svgEl.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            let deg = Math.atan2(clientY - cy, clientX - cx) * (180 / Math.PI) + 90;
+            if (deg < 0) deg += 360;
+            return deg;
+        }
+
+        function setupClockPointerEvents(playerNum) {
+            const svg = document.getElementById(`p${playerNum}-clock`);
+            const hourGroup = document.getElementById(`p${playerNum}-hour-hand`);
+            const minGroup = document.getElementById(`p${playerNum}-min-hand`);
+
+            const beginPointer = (hand, e) => {
+                if (state.mode !== 'set' || !state.roundActive || state.players[playerNum].penalized) return;
+                e.preventDefault();
+                sfx.init();
+                svg.setPointerCapture(e.pointerId);
+                state.activePointers.set(e.pointerId, { player: playerNum, hand });
+                (hand === 'hour' ? hourGroup : minGroup).classList.add('dragging');
+            };
+
+            hourGroup.addEventListener('pointerdown', (e) => beginPointer('hour', e));
+            minGroup.addEventListener('pointerdown', (e) => beginPointer('min', e));
+
+            svg.addEventListener('pointermove', (e) => {
+                const active = state.activePointers.get(e.pointerId);
+                if (!active || active.player !== playerNum) return;
+                if (!state.roundActive || state.players[playerNum].penalized) return;
+
+                const angle = getAngleFromSvg(svg, e.clientX, e.clientY);
+                const prevNorm = normalizeMinutes(state.players[playerNum].minutes);
+                const step = getMinuteStep();
+
+                if (active.hand === 'min') {
+                    let rawMin = Math.round(angle / 6) % 60;
+                    let snappedMin = (Math.round(rawMin / step) * step) % 60;
+
+                    const oldMin = prevNorm % 60;
+                    let hourBlock = Math.floor(prevNorm / 60);
+                    const diff = snappedMin - oldMin;
+
+                    if (diff < -30) hourBlock = (hourBlock + 1) % 12;
+                    else if (diff > 30) hourBlock = (hourBlock - 1 + 12) % 12;
+
+                    const nextTotal = hourBlock * 60 + snappedMin;
+                    if (nextTotal !== prevNorm) {
+                        state.players[playerNum].minutes = nextTotal;
+                        sfx.playTick(playerNum === 1 ? 760 : 640);
+                        renderPlayerClock(playerNum);
+                    }
+                } else {
+                    const minsPart = prevNorm % 60;
+                    const newHour = Math.round(angle / 30) % 12;
+                    const nextTotal = newHour * 60 + minsPart;
+                    if (nextTotal !== prevNorm) {
+                        state.players[playerNum].minutes = nextTotal;
+                        sfx.playTick(playerNum === 1 ? 760 : 640);
+                        renderPlayerClock(playerNum);
+                    }
+                }
+            });
+
+            const endPointer = (e) => {
+                const active = state.activePointers.get(e.pointerId);
+                if (!active) return;
+                state.activePointers.delete(e.pointerId);
+                hourGroup.classList.remove('dragging');
+                minGroup.classList.remove('dragging');
+            };
+
+            svg.addEventListener('pointerup', endPointer);
+            svg.addEventListener('pointercancel', endPointer);
+        }
+
+        /**
+         * ADJUST TIME VIA BUTTONS OR KEYBOARD
+         */
+        function adjustPlayerClock(playerNum, type, dir) {
+            if (state.mode !== 'set' || !state.roundActive || state.players[playerNum].penalized) return;
+            sfx.init();
+            const step = getMinuteStep();
+            const delta = type === 'hour' ? dir * 60 : dir * step;
+            state.players[playerNum].minutes = normalizeMinutes(state.players[playerNum].minutes + delta);
+            sfx.playTick(playerNum === 1 ? 760 : 640);
+            renderPlayerClock(playerNum);
+        }
+
+        /**
+         * GENERATE TARGET TIME & SETUP ROUND
+         */
+        function generateTargetTime() {
+            const hour = Math.floor(Math.random() * 12);
+            const step = getMinuteStep();
+            const numSteps = 60 / step;
+            const minute = Math.floor(Math.random() * numSteps) * step;
+            return hour * 60 + minute;
+        }
+
+        function updateDifficultyLabels() {
+            const step = getMinuteStep();
+            [1, 2].forEach(p => {
+                document.getElementById(`p${p}-min-dec-label`).textContent = `-${step} Min`;
+                document.getElementById(`p${p}-min-inc-label`).textContent = `+${step} Min`;
+            });
+        }
+
+        function startRound() {
+            clearTimeout(state.nextRoundTimeout);
+            clearInterval(state.timerInterval);
+            document.getElementById('round-toast').classList.remove('visible');
+
+            // Intensify music tempo on the final round!
+            bgMusic.setIntensity(state.currentRound === state.totalRounds);
+
+            state.roundActive = true;
+            state.roundStartTime = Date.now();
+            state.speedBonus = 50;
+            document.getElementById('speed-bonus-val').textContent = `+50`;
+            document.getElementById('round-counter').textContent = `Round ${state.currentRound} / ${state.totalRounds}`;
+
+            // Generate fresh target time
+            let nextTarget = generateTargetTime();
+            while (nextTarget === state.targetMinutes) {
+                nextTarget = generateTargetTime();
+            }
+            state.targetMinutes = nextTarget;
+
+            // Reset player round states
+            [1, 2].forEach(p => {
+                const pObj = state.players[p];
+                clearTimeout(pObj.penaltyTimer);
+                pObj.penalized = false;
+
+                const station = document.getElementById(`p${p}-station`);
+                station.classList.remove('round-win', 'penalty-shake');
+                document.getElementById(`p${p}-penalty`).classList.remove('active');
+                document.getElementById(`p${p}-ghost`).style.display = 'none';
+
+                const statusEl = document.getElementById(`p${p}-status`);
+                statusEl.className = 'status-pill ready';
+                statusEl.textContent = 'Ready';
+
+                const wrap = document.getElementById(`p${p}-clock-wrap`);
+                const setCtrl = document.getElementById(`p${p}-set-controls`);
+                const readCtrl = document.getElementById(`p${p}-read-controls`);
+
+                if (state.mode === 'set') {
+                    wrap.classList.remove('clock-readonly');
+                    setCtrl.style.display = 'flex';
+                    readCtrl.style.display = 'none';
+                    document.getElementById(`p${p}-lock-btn`).disabled = false;
+                    pObj.minutes = 0; // Start at 12:00
+                } else {
+                    wrap.classList.add('clock-readonly');
+                    setCtrl.style.display = 'none';
+                    readCtrl.style.display = 'grid';
+                    pObj.minutes = state.targetMinutes; // Display target time on both clocks
+                }
+
+                renderPlayerClock(p);
+            });
+
+            // Update Question Banner & Read Choices
+            if (state.mode === 'set') {
+                document.getElementById('question-badge').textContent = 'Set the Clock';
+                document.getElementById('question-text').innerHTML =
+                    `Set to <span class="question-highlight">${formatTime(state.targetMinutes)}</span> <span class="question-subtext">${getVerbalPhrase(state.targetMinutes)}</span>`;
+            } else {
+                document.getElementById('question-badge').textContent = 'Read the Clock';
+                document.getElementById('question-text').innerHTML = `What time is shown on the clock?`;
+                buildReadModeChoices();
+            }
+
+            // Live Speed Bonus Countdown
+            state.timerInterval = setInterval(() => {
+                if (!state.roundActive) return;
+                const elapsedSec = Math.floor((Date.now() - state.roundStartTime) / 1000);
+                state.speedBonus = Math.max(10, 50 - elapsedSec * 3);
+                document.getElementById('speed-bonus-val').textContent = `+${state.speedBonus}`;
+            }, 500);
+        }
+
+        function buildReadModeChoices() {
+            const options = new Set([state.targetMinutes]);
+            const targetHour = Math.floor(state.targetMinutes / 60);
+            const targetMin = state.targetMinutes % 60;
+
+            options.add(normalizeMinutes(((targetHour + 1) % 12) * 60 + targetMin));
+            options.add(normalizeMinutes(state.targetMinutes + getMinuteStep()));
+            while (options.size < 4) {
+                options.add(generateTargetTime());
+            }
+
+            const shuffled = Array.from(options).sort(() => Math.random() - 0.5);
+            const p1Keys = ['1', '2', '3', '4'];
+            const p2Keys = ['7', '8', '9', '0'];
+
+            [1, 2].forEach(p => {
+                const grid = document.getElementById(`p${p}-read-controls`);
+                grid.innerHTML = '';
+                const keys = p === 1 ? p1Keys : p2Keys;
+
+                shuffled.forEach((mins, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'choice-btn';
+                    btn.dataset.mins = mins;
+                    btn.innerHTML = `<span>${formatTime(mins)}</span><span class="choice-key-badge">[${keys[idx]}]</span>`;
+                    btn.addEventListener('click', () => handleReadAnswer(p, btn, mins));
+                    grid.appendChild(btn);
+                });
+            });
+        }
+
+        /**
+         * ANSWER VALIDATION & PENALTIES
+         */
+        function handleSetLockIn(playerNum) {
+            if (state.mode !== 'set' || !state.roundActive) return;
+            const pObj = state.players[playerNum];
+            if (pObj.penalized) return;
+
+            const isCorrect = normalizeMinutes(pObj.minutes) === normalizeMinutes(state.targetMinutes);
+            if (isCorrect) {
+                resolveRoundWin(playerNum);
+            } else {
+                applyPenalty(playerNum);
+            }
+        }
+
+        function handleReadAnswer(playerNum, btnEl, chosenMins) {
+            if (state.mode !== 'read' || !state.roundActive) return;
+            const pObj = state.players[playerNum];
+            if (pObj.penalized) return;
+
+            const isCorrect = normalizeMinutes(chosenMins) === normalizeMinutes(state.targetMinutes);
+            if (isCorrect) {
+                btnEl.classList.add('correct');
+                resolveRoundWin(playerNum);
+            } else {
+                btnEl.classList.add('wrong');
+                applyPenalty(playerNum);
+            }
+        }
+
+        function applyPenalty(playerNum) {
+            sfx.playBuzzer();
+            const pObj = state.players[playerNum];
+            pObj.penalized = true;
+            pObj.streak = 0;
+            updateScoreboardUI();
+
+            const station = document.getElementById(`p${playerNum}-station`);
+            const overlay = document.getElementById(`p${playerNum}-penalty`);
+            const statusEl = document.getElementById(`p${playerNum}-status`);
+
+            station.classList.remove('penalty-shake');
+            void station.offsetWidth; // trigger reflow
+            station.classList.add('penalty-shake');
+            overlay.classList.add('active');
+
+            statusEl.className = 'status-pill wrong';
+            statusEl.textContent = 'Penalty 1.5s';
+
+            clearTimeout(pObj.penaltyTimer);
+            pObj.penaltyTimer = setTimeout(() => {
+                pObj.penalized = false;
+                overlay.classList.remove('active');
+                if (state.roundActive) {
+                    statusEl.className = 'status-pill ready';
+                    statusEl.textContent = 'Ready';
+                }
+            }, 1500);
+        }
+
+        function resolveRoundWin(winnerNum) {
+            state.roundActive = false;
+            clearInterval(state.timerInterval);
+            sfx.playRoundWin();
+
+            const loserNum = winnerNum === 1 ? 2 : 1;
+            const winner = state.players[winnerNum];
+            const loser = state.players[loserNum];
+
+            // Clear any active penalty overlays
+            [1, 2].forEach(p => {
+                clearTimeout(state.players[p].penaltyTimer);
+                state.players[p].penalized = false;
+                document.getElementById(`p${p}-penalty`).classList.remove('active');
+                document.getElementById(`p${p}-lock-btn`).disabled = true;
+                document.querySelectorAll(`#p${p}-read-controls .choice-btn`).forEach(btn => {
+                    btn.disabled = true;
+                    if (parseInt(btn.dataset.mins, 10) === normalizeMinutes(state.targetMinutes)) {
+                        btn.classList.add('correct');
+                    }
+                });
+            });
+
+            // Award points & streak
+            winner.streak += 1;
+            winner.roundsWon += 1;
+            loser.streak = 0;
+            const streakBonus = Math.min((winner.streak - 1) * 15, 45);
+            const roundPoints = 100 + state.speedBonus + streakBonus;
+            winner.score += roundPoints;
+
+            updateScoreboardUI();
+
+            // Visual highlights
+            document.getElementById(`p${winnerNum}-station`).classList.add('round-win');
+            const winStatus = document.getElementById(`p${winnerNum}-status`);
+            winStatus.className = 'status-pill win';
+            winStatus.textContent = `+${roundPoints} pts!`;
+
+            const loseStatus = document.getElementById(`p${loserNum}-status`);
+            loseStatus.className = 'status-pill';
+            loseStatus.textContent = 'Too Late';
+
+            // Show green ghost hands on loser's clock in Set mode
+            if (state.mode === 'set') {
+                const tMins = normalizeMinutes(state.targetMinutes) % 60;
+                const tHours = normalizeMinutes(state.targetMinutes) / 60;
+                document.getElementById(`p${loserNum}-ghost-m`).setAttribute('transform', `rotate(${tMins * 6} 200 200)`);
+                document.getElementById(`p${loserNum}-ghost-h`).setAttribute('transform', `rotate(${tHours * 30} 200 200)`);
+                document.getElementById(`p${loserNum}-ghost`).style.display = 'block';
+            }
+
+            // Confetti burst on winner's side
+            const burstX = winnerNum === 1 ? window.innerWidth * 0.25 : window.innerWidth * 0.75;
+            confetti.burst(burstX);
+
+            // Check if match is over or advance to next round
+            if (state.currentRound >= state.totalRounds) {
+                state.nextRoundTimeout = setTimeout(showWinnerModal, 1600);
+            } else {
+                const winnerName = state.players[winnerNum].name;
+                const toast = document.getElementById('round-toast');
+                document.getElementById('toast-message').textContent =
+                    `🎉 ${winnerName} wins Round ${state.currentRound}! (+${roundPoints} pts)`;
+                toast.classList.add('visible');
+
+                state.nextRoundTimeout = setTimeout(() => {
+                    advanceRound();
+                }, 2800);
+            }
+        }
+
+        function advanceRound() {
+            if (state.currentRound < state.totalRounds) {
+                state.currentRound += 1;
+                startRound();
+            }
+        }
+
+        function updateScoreboardUI() {
+            [1, 2].forEach(p => {
+                document.getElementById(`p${p}-score`).textContent = state.players[p].score;
+                document.getElementById(`p${p}-streak`).textContent = state.players[p].streak;
+            });
+        }
+
+        /**
+         * MATCH END & RESET
+         */
+        function showWinnerModal() {
+            sfx.playFanfare();
+            confetti.burst(window.innerWidth * 0.3);
+            confetti.burst(window.innerWidth * 0.7);
+
+            const p1 = state.players[1];
+            const p2 = state.players[2];
+
+            document.getElementById('final-p1-name').textContent = p1.name;
+            document.getElementById('final-p1-score').textContent = p1.score;
+            document.getElementById('final-p1-stats').textContent = `${p1.roundsWon} / ${state.totalRounds} Rounds Won`;
+            document.getElementById('final-p2-name').textContent = p2.name;
+            document.getElementById('final-p2-score').textContent = p2.score;
+            document.getElementById('final-p2-stats').textContent = `${p2.roundsWon} / ${state.totalRounds} Rounds Won`;
+
+            const titleEl = document.getElementById('modal-title');
+            const subEl = document.getElementById('modal-subtitle');
+            const trophyEl = document.getElementById('modal-trophy');
+
+            if (p1.score > p2.score) {
+                trophyEl.textContent = '🏆';
+                titleEl.textContent = `${p1.name} Wins!`;
+                titleEl.style.color = '#38BDF8';
+                subEl.textContent = `${p1.name} takes victory by ${p1.score - p2.score} points!`;
+            } else if (p2.score > p1.score) {
+                trophyEl.textContent = '🏆';
+                titleEl.textContent = `${p2.name} Wins!`;
+                titleEl.style.color = '#FACC15';
+                subEl.textContent = `${p2.name} takes the crown by ${p2.score - p1.score} points!`;
+            } else {
+                trophyEl.textContent = '🤝';
+                titleEl.textContent = "It's a Tie!";
+                titleEl.style.color = '#FFFFFF';
+                subEl.textContent = 'Both players are true TickTock Masters!';
+            }
+
+            document.getElementById('winner-modal').classList.add('open');
+        }
+
+        function syncAllOptionButtons() {
+            document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b.dataset.mode === state.mode));
+            document.querySelectorAll('[data-home-mode]').forEach(b => b.classList.toggle('active', b.dataset.homeMode === state.mode));
+
+            document.querySelectorAll('[data-diff]').forEach(b => b.classList.toggle('active', b.dataset.diff === state.difficulty));
+            document.querySelectorAll('[data-home-diff]').forEach(b => b.classList.toggle('active', b.dataset.homeDiff === state.difficulty));
+
+            document.querySelectorAll('[data-rounds]').forEach(b => b.classList.toggle('active', parseInt(b.dataset.rounds, 10) === state.totalRounds));
+            document.querySelectorAll('[data-home-rounds]').forEach(b => b.classList.toggle('active', parseInt(b.dataset.homeRounds, 10) === state.totalRounds));
+        }
+
+        function applyPlayerNames() {
+            const p1Val = document.getElementById('p1-name-input').value.trim() || 'Player 1';
+            const p2Val = document.getElementById('p2-name-input').value.trim() || 'Player 2';
+            state.players[1].name = p1Val;
+            state.players[2].name = p2Val;
+            document.getElementById('p1-display-name').textContent = p1Val;
+            document.getElementById('p2-display-name').textContent = p2Val;
+        }
+
+        function openHomeScreen() {
+            clearTimeout(state.nextRoundTimeout);
+            clearInterval(state.timerInterval);
+            state.roundActive = false;
+            bgMusic.setIntensity(false);
+            document.getElementById('winner-modal').classList.remove('open');
+            document.getElementById('round-toast').classList.remove('visible');
+            document.getElementById('home-screen').classList.remove('hidden');
+            syncAllOptionButtons();
+        }
+
+        function launchBattleFromHome() {
+            sfx.init();
+            sfx.playTick(880);
+            bgMusic.start();
+            applyPlayerNames();
+            syncAllOptionButtons();
+            document.getElementById('home-screen').classList.add('hidden');
+            resetMatch();
+        }
+
+        function resetMatch() {
+            clearTimeout(state.nextRoundTimeout);
+            clearInterval(state.timerInterval);
+            document.getElementById('winner-modal').classList.remove('open');
+            document.getElementById('round-toast').classList.remove('visible');
+
+            state.currentRound = 1;
+            [1, 2].forEach(p => {
+                state.players[p].score = 0;
+                state.players[p].streak = 0;
+                state.players[p].roundsWon = 0;
+                state.players[p].penalized = false;
+            });
+
+            updateScoreboardUI();
+            updateDifficultyLabels();
+            startRound();
+        }
+
+        /**
+         * KEYBOARD CONTROLS FOR SIMULTANEOUS 2-PLAYER LAPTOP/DESKTOP PLAY
+         */
+        window.addEventListener('keydown', (e) => {
+            if (!document.getElementById('home-screen').classList.contains('hidden')) return;
+            if (document.getElementById('winner-modal').classList.contains('open')) return;
+            if (document.getElementById('howto-modal').classList.contains('open')) return;
+
+            const key = e.key.toLowerCase();
+
+            // Set Mode Keyboard Controls
+            if (state.mode === 'set' && state.roundActive) {
+                // Player 1: WASD + Space
+                if (key === 'a') { e.preventDefault(); adjustPlayerClock(1, 'hour', -1); }
+                if (key === 'd') { e.preventDefault(); adjustPlayerClock(1, 'hour', 1); }
+                if (key === 's') { e.preventDefault(); adjustPlayerClock(1, 'min', -1); }
+                if (key === 'w') { e.preventDefault(); adjustPlayerClock(1, 'min', 1); }
+                if (e.code === 'Space') { e.preventDefault(); handleSetLockIn(1); }
+
+                // Player 2: Arrow Keys + Enter
+                if (e.key === 'ArrowLeft') { e.preventDefault(); adjustPlayerClock(2, 'hour', -1); }
+                if (e.key === 'ArrowRight') { e.preventDefault(); adjustPlayerClock(2, 'hour', 1); }
+                if (e.key === 'ArrowDown') { e.preventDefault(); adjustPlayerClock(2, 'min', -1); }
+                if (e.key === 'ArrowUp') { e.preventDefault(); adjustPlayerClock(2, 'min', 1); }
+                if (e.key === 'Enter') { e.preventDefault(); handleSetLockIn(2); }
+            }
+
+            // Read Mode Keyboard Controls (1-4 for P1, 7-0 for P2)
+            if (state.mode === 'read' && state.roundActive) {
+                const p1Map = { '1': 0, '2': 1, '3': 2, '4': 3 };
+                const p2Map = { '7': 0, '8': 1, '9': 2, '0': 3 };
+
+                if (key in p1Map) {
+                    const btns = document.querySelectorAll('#p1-read-controls .choice-btn');
+                    if (btns[p1Map[key]]) btns[p1Map[key]].click();
+                }
+                if (key in p2Map) {
+                    const btns = document.querySelectorAll('#p2-read-controls .choice-btn');
+                    if (btns[p2Map[key]]) btns[p2Map[key]].click();
+                }
+            }
+        });
+
+        /**
+         * UI EVENT WIRING
+         */
+        // Home Screen Theme Switcher
+        document.querySelectorAll('[data-theme]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('[data-theme]').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                bgScene.setTheme(btn.dataset.theme);
+                sfx.playTick(740);
+            });
+        });
+
+        // Home Screen Option Buttons
+        document.querySelectorAll('[data-home-mode]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.mode = btn.dataset.homeMode;
+                syncAllOptionButtons();
+                sfx.playTick(700);
+            });
+        });
+
+        document.querySelectorAll('[data-home-diff]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.difficulty = btn.dataset.homeDiff;
+                syncAllOptionButtons();
+                sfx.playTick(700);
+            });
+        });
+
+        document.querySelectorAll('[data-home-rounds]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.totalRounds = parseInt(btn.dataset.homeRounds, 10);
+                syncAllOptionButtons();
+                sfx.playTick(700);
+            });
+        });
+
+        document.getElementById('start-battle-btn').addEventListener('click', launchBattleFromHome);
+        document.getElementById('home-btn').addEventListener('click', openHomeScreen);
+        document.getElementById('modal-home-btn').addEventListener('click', openHomeScreen);
+
+        // How to Play Modal
+        document.getElementById('open-howto-btn').addEventListener('click', () => {
+            sfx.playTick(780);
+            document.getElementById('howto-modal').classList.add('open');
+        });
+        document.getElementById('close-howto-btn').addEventListener('click', () => {
+            sfx.playTick(780);
+            document.getElementById('howto-modal').classList.remove('open');
+        });
+
+        // Top Bar Quick-Switch Pills
+        document.querySelectorAll('[data-mode]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.mode = btn.dataset.mode;
+                syncAllOptionButtons();
+                resetMatch();
+            });
+        });
+
+        document.querySelectorAll('[data-diff]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.difficulty = btn.dataset.diff;
+                syncAllOptionButtons();
+                resetMatch();
+            });
+        });
+
+        document.querySelectorAll('[data-rounds]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.totalRounds = parseInt(btn.dataset.rounds, 10);
+                syncAllOptionButtons();
+                resetMatch();
+            });
+        });
+
+        document.querySelectorAll('.adj-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const player = parseInt(btn.dataset.player, 10);
+                const type = btn.dataset.type;
+                const dir = parseInt(btn.dataset.dir, 10);
+                adjustPlayerClock(player, type, dir);
+            });
+        });
+
+        document.getElementById('p1-lock-btn').addEventListener('click', () => handleSetLockIn(1));
+        document.getElementById('p2-lock-btn').addEventListener('click', () => handleSetLockIn(2));
+
+        document.getElementById('toast-next-btn').addEventListener('click', () => {
+            clearTimeout(state.nextRoundTimeout);
+            advanceRound();
+        });
+
+        // Synced Music & SFX Toggle Buttons across Home Screen and Top Bar
+        function updateAudioButtonLabels() {
+            document.querySelectorAll('.music-toggle-btn').forEach(btn => {
+                const isCompact = !btn.closest('.home-screen');
+                btn.textContent = isCompact
+                    ? (bgMusic.enabled ? '🎵' : '🔇')
+                    : (bgMusic.enabled ? '🎵 Music: ON' : '🔇 Music: OFF');
+            });
+            document.querySelectorAll('.sfx-toggle-btn').forEach(btn => {
+                const isCompact = !btn.closest('.home-screen');
+                btn.textContent = isCompact
+                    ? (!sfx.muted ? '🔊' : '🔕')
+                    : (!sfx.muted ? '🔊 SFX: ON' : '🔕 SFX: OFF');
+            });
+        }
+
+        document.querySelectorAll('.music-toggle-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                bgMusic.toggle();
+                updateAudioButtonLabels();
+            });
+        });
+
+        document.querySelectorAll('.sfx-toggle-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                sfx.muted = !sfx.muted;
+                updateAudioButtonLabels();
+            });
+        });
+
+        document.getElementById('reset-match-btn').addEventListener('click', resetMatch);
+        document.getElementById('rematch-btn').addEventListener('click', resetMatch);
+
+        /**
+         * FULLSCREEN API CONTROLLER (WITH WEBKIT & IFRAME FALLBACK)
+         */
+        function isFullscreenActive() {
+            return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        }
+
+        function updateFullscreenButtons() {
+            const active = isFullscreenActive();
+            document.querySelectorAll('.fullscreen-btn').forEach(btn => {
+                btn.textContent = active ? '✕ Exit Fullscreen' : '⛶ Fullscreen';
+                btn.title = active ? 'Exit Fullscreen Mode' : 'Enter Fullscreen Mode';
+            });
+        }
+
+        async function toggleFullscreen() {
+            sfx.init();
+            sfx.playTick(820);
+            const docEl = document.documentElement;
+            try {
+                if (!isFullscreenActive()) {
+                    if (docEl.requestFullscreen) {
+                        await docEl.requestFullscreen();
+                    } else if (docEl.webkitRequestFullscreen) {
+                        await docEl.webkitRequestFullscreen();
+                    }
+                } else {
+                    if (document.exitFullscreen) {
+                        await document.exitFullscreen();
+                    } else if (document.webkitExitFullscreen) {
+                        await document.webkitExitFullscreen();
+                    }
+                }
+            } catch (err) {
+                // Gracefully handle sandboxed iframe restrictions
+                const toast = document.getElementById('round-toast');
+                document.getElementById('toast-message').textContent =
+                    'ℹ️ Fullscreen blocked by browser embed permissions — press F11 for fullscreen!';
+                toast.classList.add('visible');
+                setTimeout(() => toast.classList.remove('visible'), 3000);
+            }
+            updateFullscreenButtons();
+        }
+
+        document.querySelectorAll('.fullscreen-btn').forEach(btn => {
+            btn.addEventListener('click', toggleFullscreen);
+        });
+        document.addEventListener('fullscreenchange', updateFullscreenButtons);
+        document.addEventListener('webkitfullscreenchange', updateFullscreenButtons);
+
+        // Bootstrap Game
+        buildClockFaces();
+        setupClockPointerEvents(1);
+        setupClockPointerEvents(2);
+        updateAudioButtonLabels();
+        updateFullscreenButtons();
+        resetMatch();
+    </script>
+</body>
+</html>
